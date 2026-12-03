@@ -9,13 +9,13 @@ from __future__ import annotations
 import logging
 from typing import Literal
 
-import numpy as np
 import geopandas as gpd
+import numpy as np
 from libpysal.weights import (
-    Queen,
-    Rook,
     KNN,
     DistanceBand,
+    Queen,
+    Rook,
     W,
 )
 
@@ -114,12 +114,43 @@ def plot_connectivity(
     ax=None,
     edge_color: str = "#4ecca3",
     edge_alpha: float = 0.3,
-) -> None:
+):
     """
     공간가중행렬 연결 구조 시각화 (이웃 간 엣지 plot).
 
     고립점(islands)은 빨간색, 이웃 엣지는 민트색으로 표시.
     """
-    raise NotImplementedError(
-        "TODO: gdf.plot() 후 w.neighbors 순회하며 ax.plot() 엣지 그리기"
-    )
+    import warnings
+
+    import matplotlib.pyplot as plt
+    from matplotlib.collections import LineCollection
+
+    if w.n != len(gdf):
+        raise ValueError("w 관측 수와 gdf 행 수가 다릅니다.")
+    if ax is None:
+        _, ax = plt.subplots(figsize=(8, 8))
+    geom = gdf.geometry
+    if not set(geom.geom_type.unique()) <= {"Point"}:
+        gdf.plot(ax=ax, color="#f4f4f4", edgecolor="#bbbbbb", linewidth=0.4)
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", category=UserWarning)
+            geom = geom.centroid
+    pos = {i: (pt.x, pt.y) for i, pt in zip(w.id_order, geom)}
+    segments = []
+    seen = set()
+    for i in w.id_order:
+        for j in w.neighbors[i]:
+            key = frozenset((i, j))
+            if key not in seen:
+                seen.add(key)
+                segments.append((pos[i], pos[j]))
+    ax.add_collection(LineCollection(segments, colors=edge_color, alpha=edge_alpha,
+                                     linewidths=0.8))
+    islands = set(w.islands)
+    xs = [pos[i][0] for i in w.id_order]
+    ys = [pos[i][1] for i in w.id_order]
+    colors = ["#e74c3c" if i in islands else "#1B3A5C" for i in w.id_order]
+    ax.scatter(xs, ys, s=8, c=colors, zorder=3)
+    ax.set_title(f"공간가중행렬 연결 ({len(segments)}개 연결, 고립점 {len(islands)}개)")
+    ax.set_axis_off()
+    return ax

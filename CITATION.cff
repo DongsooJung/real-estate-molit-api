@@ -6,8 +6,8 @@ abstract: >-
   Infrastructure and Transport, MOLIT): hedonic price models with spatial
   econometric corrections, reproducible from raw API responses.
 type: software
-version: 0.1.0
-date-released: "2026-11-25"
+version: 0.2.0
+date-released: "2026-12-04"
 license: MIT
 repository-code: "https://github.com/DongsooJung/real-estate-molit-api"
 keywords:

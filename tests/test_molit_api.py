@@ -277,7 +277,8 @@ class TestExportChunkedCsv:
         assert all(len(pd.read_csv(p)) == 50 for p in paths)
 
     def test_filenames_zero_padded_and_prefixed(self, tmp_path):
-        paths = export_chunked_csv(self._df(60), tmp_path, chunk_size=50, prefix="molit_11680_202601")
+        paths = export_chunked_csv(self._df(60), tmp_path, chunk_size=50,
+                                   prefix="molit_11680_202601")
         names = sorted(p.name for p in paths)
         assert names == ["molit_11680_202601_0001.csv", "molit_11680_202601_0002.csv"]
 

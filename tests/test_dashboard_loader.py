@@ -4,7 +4,6 @@ import sys
 from pathlib import Path
 
 import pandas as pd
-import pytest
 
 _LOADER_PATH = Path(__file__).resolve().parent.parent / "dashboard" / "loader.py"
 _spec = importlib.util.spec_from_file_location("dashboard_loader", _LOADER_PATH)

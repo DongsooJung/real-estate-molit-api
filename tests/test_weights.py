@@ -4,20 +4,14 @@
 build_weights / summarize_weights 구현 검증.
 공간계량 스택(geopandas/shapely/libpysal)이 없으면 모듈 전체를 skip한다.
 """
-import sys
-from pathlib import Path
-
 import pytest
-import numpy as np
 
 # 공간계량 스택이 없으면 이 모듈 전체를 skip한다.
 gpd = pytest.importorskip("geopandas")
 Point = pytest.importorskip("shapely.geometry").Point
 pytest.importorskip("libpysal")
 
-sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
-
-from hedonic.weights import build_weights, summarize_weights
+from hedonic.weights import build_weights, summarize_weights  # noqa: E402
 
 
 @pytest.fixture
@@ -101,6 +95,3 @@ class TestSummarizeWeights:
         summary = summarize_weights(w)
         assert summary["pct_islands"] == pytest.approx(1.0)
 
-
-if __name__ == "__main__":
-    sys.exit(pytest.main([__file__, "-v"]))

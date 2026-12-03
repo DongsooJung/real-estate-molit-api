@@ -16,17 +16,58 @@ Real Estate Hedonic Price Model (Korea)
     >>> from hedonic import MolitClient, SpatialHedonicModel
     >>> client = MolitClient()
     >>> df = client.fetch_transactions(region_code="11680", year_month="202601")
-    >>> model = SpatialHedonicModel(df, method="SEM")
-    >>> results = model.fit()
-    >>> results.summary()
+    >>> ads = full_pipeline(KakaoGeocoder().geocode_dataframe(df))
+    >>> w = build_weights(ads, method="knn", k=8)
+    >>> print(SpatialHedonicModel(ads, "log_price", ["log_area", "building_age"], w=w,
+    ...                           method="SEM").fit().summary())
 """
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 __author__ = "Dongsoo Jung"
 __email__ = "jds068888@gmail.com"
 
 # Public API
-from hedonic.molit_api import MolitClient  # noqa: F401
-from hedonic.models import SpatialHedonicModel  # noqa: F401
+from hedonic.molit_api import MolitClient  # noqa: E402
 
-__all__ = ["MolitClient", "SpatialHedonicModel"]
+__all__ = [
+    "MolitClient",
+    "SpatialHedonicModel",
+    "HedonicResults",
+    "compare_models",
+    "impacts_decomposition",
+    "KakaoGeocoder",
+    "build_full_address",
+    "full_pipeline",
+    "build_weights",
+    "morans_i",
+    "local_moran",
+    "lm_diagnostics",
+]
+
+_LAZY = {
+    "SpatialHedonicModel": "hedonic.models",
+    "HedonicResults": "hedonic.models",
+    "compare_models": "hedonic.models",
+    "impacts_decomposition": "hedonic.models",
+    "KakaoGeocoder": "hedonic.geocoding",
+    "build_full_address": "hedonic.geocoding",
+    "full_pipeline": "hedonic.preprocessing",
+    "build_weights": "hedonic.weights",
+    "morans_i": "hedonic.diagnostics",
+    "local_moran": "hedonic.diagnostics",
+    "lm_diagnostics": "hedonic.diagnostics",
+}
+
+
+def __getattr__(name: str):
+    """공간계량 스택(geopandas·PySAL)은 처음 쓸 때 불러온다.
+
+    MolitClient 만 쓰는 수집 스크립트·대시보드가 무거운 의존성 없이 import 되도록 한다.
+    """
+    if name in _LAZY:
+        import importlib
+
+        value = getattr(importlib.import_module(_LAZY[name]), name)
+        globals()[name] = value
+        return value
+    raise AttributeError(f"module 'hedonic' has no attribute {name!r}")

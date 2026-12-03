@@ -4,19 +4,67 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "real-estate-hedonic"
-version = "0.1.0"
-description = "공간자기상관을 보정한 한국 아파트 헤도닉 가격모형"
+dynamic = ["version"]
+description = "MOLIT 실거래가 수집부터 공간계량 헤도닉 모형(OLS·SLM·SEM·SDM)까지 — Korean apartment hedonic pricing with spatial econometrics"
 readme = "README.md"
 requires-python = ">=3.11"
 authors = [{ name = "Dongsoo Jung", email = "jds068888@gmail.com" }]
 license = { text = "MIT" }
+keywords = ["hedonic-pricing", "real-estate", "molit", "spatial-econometrics",
+            "spatial-lag", "spatial-error", "geocoding", "korea"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Scientific/Engineering :: GIS",
+]
+# 코어: MOLIT 수집 클라이언트만 (대시보드·수집 스크립트용으로 가볍게 유지)
+dependencies = [
+    "pandas>=2.1.0",
+    "numpy>=1.26.0",
+    "requests>=2.31.0",
+    "python-dotenv>=1.0.0",
+    "tqdm>=4.66.0",
+]
 
-# 런타임 의존성은 requirements.txt로 관리한다.
-# editable 설치(`pip install -e .`)는 src/hedonic 패키지 경로 등록 용도.
-dependencies = []
+[project.optional-dependencies]
+spatial = [
+    "geopandas>=0.14.0",
+    "shapely>=2.0.0",
+    "pyproj>=3.6.0",
+    "libpysal>=4.8.0",
+    "spreg>=1.5.0",
+    "esda>=2.5.0",
+    "matplotlib>=3.8.0",
+]
+dashboard = ["streamlit>=1.40.0", "plotly>=5.20.0"]
+dev = [
+    "real-estate-hedonic[spatial]",
+    "pytest>=7.4.0",
+    "pytest-cov>=4.1.0",
+    "ruff>=0.17.6,<0.18",
+    "build>=1.0.0",
+    "twine>=5.0.0",
+]
+
+[project.urls]
+Homepage = "https://github.com/DongsooJung/real-estate-molit-api"
+Repository = "https://github.com/DongsooJung/real-estate-molit-api"
+Issues = "https://github.com/DongsooJung/real-estate-molit-api/issues"
+Changelog = "https://github.com/DongsooJung/real-estate-molit-api/blob/main/CHANGELOG.md"
+
+[tool.setuptools]
+package-dir = { "" = "src" }
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.dynamic]
+version = { attr = "hedonic.__version__" }
 
 # ----------------------------------------------------------------------
 # pytest: src 레이아웃을 import 경로에 추가, tests/만 수집
@@ -24,7 +72,19 @@ where = ["src"]
 [tool.pytest.ini_options]
 pythonpath = ["src"]
 testpaths = ["tests"]
-addopts = "-v"
+addopts = "-ra"
+filterwarnings = [
+    "ignore::FutureWarning",
+    "ignore::RuntimeWarning:spreg.*",
+]
+
+[tool.coverage.run]
+source = ["hedonic"]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
 
 # ----------------------------------------------------------------------
 # 코드 스타일 (CONTRIBUTING: black + ruff)
@@ -38,7 +98,8 @@ line-length = 100
 target-version = "py311"
 
 [tool.ruff.lint]
-select = ["E", "F", "I", "W", "UP"]
+select = ["E", "F", "I", "W", "UP", "B"]
+ignore = ["UP007", "UP045", "B905"]
 
 [tool.mypy]
 python_version = "3.11"

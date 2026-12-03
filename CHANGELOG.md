@@ -18,6 +18,7 @@
 - 오프라인 시연 노트북 `02_offline_simulation_demo.ipynb` (실행 결과 포함).
 - `pyproject.toml` 의존성 정리(코어/`[spatial]`/`[dashboard]`/`[dev]`), ruff, 커버리지 90% 게이트,
   wheel 빌드·`twine check`·스모크 테스트 CI.
+- `publish.yml`: GitHub 릴리스 발행 시 테스트 → 태그·버전 일치 검사 → PyPI Trusted Publishing 배포.
 
 ### Changed
 - `hedonic` 패키지는 공간계량 모듈을 처음 쓸 때 불러온다 (수집 스크립트·대시보드가 PySAL 없이 동작).

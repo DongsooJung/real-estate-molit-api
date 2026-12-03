@@ -1,0 +1,61 @@
+name: Publish to PyPI
+
+# GitHub 릴리스를 발행하면 테스트 → 빌드 → PyPI 업로드 (Trusted Publishing, 토큰 불필요).
+# PyPI 쪽에 이 저장소·워크플로(publish.yml)를 Trusted Publisher 로 한 번 등록해야 한다.
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+      - name: Install package with dev extras
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+      - name: Lint and test
+        run: |
+          ruff check src tests
+          pytest --cov --cov-fail-under=90
+        env:
+          MPLBACKEND: Agg
+
+  build-and-publish:
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Check release tag matches package version
+        if: github.event_name == 'release'
+        run: |
+          version=$(python -c "import re,pathlib;print(re.search(r'__version__\\s*=\\s*\"([^\"]+)\"',pathlib.Path('src/hedonic/__init__.py').read_text()).group(1))")
+          tag="${GITHUB_REF_NAME#v}"
+          echo "package=$version tag=$tag"
+          test "$version" = "$tag"
+      - name: Build and validate
+        run: |
+          python -m pip install --upgrade pip build twine
+          python -m build
+          twine check --strict dist/*
+      - name: Publish to PyPI via Trusted Publishing (OIDC)
+        uses: pypa/gh-action-pypi-publish@release/v1

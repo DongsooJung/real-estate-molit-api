@@ -49,7 +49,7 @@ MOLIT 실거래가 API → 정제 → 지오코딩(Kakao) → 공간조인(행�
 | 행정동 공간조인·EPSG:5186 투영 | `spatial_join_dong`, `project_to_meter_crs` | ✅ | 겹침 경계에서 행 수 보존 |
 | 공간가중행렬·연결망 그림 | `build_weights`, `plot_connectivity` | ✅ | 단위 테스트 |
 | OLS·SLM·SEM·SDM (최대우도, n>1000 은 희소 LU) | `SpatialHedonicModel` | ✅ | 모의자료 ρ·λ·β 복원 |
-| 직접·간접·총효과 (n>2000 은 멱급수) | `impacts_decomposition` | ✅ | β/(1−ρ) 항등식, 정확해와 1e-6 일치 |
+| 직접·간접·총효과 (대표본은 멱급수·확률 대각합) | `impacts_decomposition` | ✅ | β/(1−ρ) 항등식, 총효과 정확해와 1e-8 일치 |
 | Moran's I · Geary's C · LISA · LM 진단 | `diagnostics.py` | ✅ | SLM·SEM 자료 판별, 귀무하 오추천률 |
 | 시각화 5종 | `visualization.py` | ✅ | 스모크 테스트 |
 | 대시보드 (Streamlit) | `dashboard/app.py` | ✅ | 로더 테스트 |

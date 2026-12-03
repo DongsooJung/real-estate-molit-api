@@ -111,6 +111,9 @@ def local_moran(
         유의하면 HH/LH/LL/HL, 아니면 NS. 인덱스는 w.id_order.
     """
     values = _check_values(values, w)
+    if permutations < 1:
+        raise ValueError(
+            "LISA 유의성은 조건부 순열검정으로 판정하므로 permutations ≥ 1 이 필요합니다.")
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         lm = Moran_Local(values, w, permutations=permutations, seed=seed)

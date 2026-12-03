@@ -171,16 +171,26 @@ class TestImpacts:
             assert t.loc[v, "total"] == pytest.approx(exp)
 
     def test_power_series_matches_exact(self):
-        gdf, w = simulate(n=2100, seed=3, k=5)
+        gdf, w = simulate(n=1200, seed=3, k=5)
         coef = pd.Series({"CONSTANT": 1.0, "log_area": 0.8, "W_log_area": 0.3})
         res = HedonicResults("SDM", coef, coef * 0, coef * 0, 0.5, None, None, None, None,
                              rho=0.45, w=w)
-        approx = impacts_decomposition(res).set_index("variable").loc["log_area"]
-        Wd = w.sparse.toarray()
-        A = np.linalg.inv(np.eye(2100) - 0.45 * Wd)
-        S = A * 0.8 + A @ Wd * 0.3
-        assert approx["direct"] == pytest.approx(np.trace(S) / 2100, rel=1e-6)
-        assert approx["total"] == pytest.approx((0.8 + 0.3) / 0.55, rel=1e-6)
+        exact = impacts_decomposition(res).set_index("variable").loc["log_area"]
+        series = impacts_decomposition(res, exact_max_n=100).set_index("variable").loc["log_area"]
+        assert series["total"] == pytest.approx(exact["total"], rel=1e-8)    # 총효과는 정확
+        assert series["direct"] == pytest.approx(exact["direct"], rel=0.01)  # 대각합은 추정
+        assert exact["total"] == pytest.approx((0.8 + 0.3) / 0.55)
+
+    def test_power_series_binary_weights(self):
+        # 이진 KNN(행합 = k) 에서는 수렴을 |ρ|·k 로 판정해야 한다
+        gdf, _ = simulate(n=1200, seed=3, k=5)
+        wb = build_weights(gdf, method="knn", k=5, row_standardize=False)
+        coef = pd.Series({"CONSTANT": 1.0, "log_area": 0.8})
+        res = HedonicResults("SLM", coef, coef * 0, coef * 0, 0.5, None, None, None, None,
+                             rho=0.15, w=wb)
+        total = impacts_decomposition(res, exact_max_n=100).set_index("variable").loc[
+            "log_area", "total"]
+        assert total == pytest.approx(0.8 / (1 - 0.15 * 5), rel=1e-8)   # 행합 5 → 승수 1/(1−5ρ)
 
     def test_requires_lag_model(self, fits):
         with pytest.raises(ValueError):
@@ -210,6 +220,8 @@ class TestDiagnostics:
         assert (lisa.loc[~lisa["significant"], "quadrant"] == "NS").all()
         again = local_moran(gdf["log_price"].to_numpy(), w, permutations=199)
         pd.testing.assert_frame_equal(lisa, again)
+        with pytest.raises(ValueError, match="permutations"):
+            local_moran(gdf["log_price"].to_numpy(), w, permutations=0)
 
     @pytest.mark.parametrize("rho,lam,expected", [(0.5, 0.0, "SLM"), (0.2, 0.0, "SLM"),
                                                   (0.0, 0.7, "SEM"), (0.0, 0.3, "SEM")])

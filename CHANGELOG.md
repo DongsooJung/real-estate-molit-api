@@ -11,7 +11,8 @@
 - 전처리 10개 함수와 `full_pipeline` (해제 제거, ㎡당 가격, 연식, 층 범주, 구별 IQR 이상치,
   로그 변환, GeoDataFrame, 행정동 공간조인, EPSG:5186 투영).
 - `SpatialHedonicModel`: OLS(공간 진단)·SLM·SEM·SDM(spreg ML, 대표본은 희소 LU), `summary()`,
-  `to_dataframe()`, `compare_models`, `impacts_decomposition`(대표본은 멱급수).
+  `to_dataframe()`, `compare_models`, `impacts_decomposition`(대표본은 멱급수·확률 대각합,
+  수렴은 |ρ|·‖W‖∞ 로 판정).
 - 진단: `morans_i`, `gearys_c`, `local_moran`(seed 고정), `lm_diagnostics` + `recommend()`.
 - 시각화 5종과 `plot_connectivity`.
 - 오프라인 시연 노트북 `02_offline_simulation_demo.ipynb` (실행 결과 포함).

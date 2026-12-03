@@ -301,7 +301,12 @@ def compare_models(results_list: list[HedonicResults]) -> pd.DataFrame:
                                        "rho", "lambda"])
 
 
-def impacts_decomposition(result: HedonicResults) -> pd.DataFrame:
+def impacts_decomposition(
+    result: HedonicResults,
+    exact_max_n: int = 3000,
+    n_trace_draws: int = 200,
+    seed: int = 0,
+) -> pd.DataFrame:
     """
     SLM/SDM 의 직접·간접·총효과 (LeSage & Pace 2009).
 
@@ -309,7 +314,12 @@ def impacts_decomposition(result: HedonicResults) -> pd.DataFrame:
         Direct = tr(S_k)/n, Total = 1'S_k 1/n, Indirect = Total − Direct
 
     헤도닉 해석: y 가 log_price 이면 효과는 x 1단위 변화에 따른 가격 변화율(로그점)이다.
-    n 이 크면 역행렬 대신 멱급수 Σ ρ^p W^p 로 근사한다 (|ρ|<1, 오차 1e-8 미만까지).
+
+    n ≤ exact_max_n 이면 역행렬로 정확히 계산한다. 그보다 크면 A = Σ ρ^p W^p 를 쓰되
+        - 총효과: 1'W^p 1 을 벡터 반복으로 정확히 계산
+        - 직접효과: tr(W^p) 를 p ≤ 2 는 정확히, p ≥ 3 은 Rademacher 확률 대각합 추정
+          (LeSage & Pace 2009, 4.2절; n_trace_draws 개 벡터)
+    수렴은 q = |ρ|·‖W‖∞ 로 판정한다 (행표준화 W 면 |ρ|). q ≥ 0.99 이면 정확해로 계산한다.
     """
     if result.method not in ("SLM", "SDM"):
         raise ValueError("impacts_decomposition 은 SLM/SDM 결과에만 적용됩니다.")
@@ -321,29 +331,38 @@ def impacts_decomposition(result: HedonicResults) -> pd.DataFrame:
                  if v != "CONSTANT" and not str(v).startswith("W_")]
     coef = result.coefficients
 
-    ones = np.ones(n)
-    if n <= 2000:
-        A = np.linalg.inv(np.eye(n) - rho * W_.toarray())
+    q = abs(rho) * float(abs(W_).sum(axis=1).max())
+    if n <= exact_max_n or q >= 0.99:
+        if q >= 0.99 and n > exact_max_n:
+            logger.warning("|ρ|·‖W‖∞ = %.3f ≥ 0.99 라 멱급수가 수렴하지 않아 정확해를 계산합니다 "
+                           "(행표준화 W 를 권장). n=%d", q, n)
+        Wd = W_.toarray()
+        A = np.linalg.inv(np.eye(n) - rho * Wd)
+        AW = A @ Wd
         trA, totA = np.trace(A) / n, A.sum() / n
-        AW = A @ W_.toarray()
         trAW, totAW = np.trace(AW) / n, AW.sum() / n
     else:
-        # 멱급수: A = Σ ρ^p W^p. 행표준화 W 면 총효과는 1/(1−ρ) 로 정확히 계산된다.
-        from scipy.sparse import identity
-        trA = totA = trAW = totAW = 0.0
-        P = identity(n, format="csr")
-        p = 0
-        while True:
-            term = rho ** p
-            trA += term * P.diagonal().sum() / n
-            totA += term * (P @ ones).sum() / n
-            PW = P @ W_
-            trAW += term * PW.diagonal().sum() / n
-            totAW += term * (PW @ ones).sum() / n
-            p += 1
-            if abs(rho) ** p < 1e-8 or p > 200:
-                break
-            P = P @ W_
+        n_terms = int(np.ceil(np.log(1e-10 * (1 - q)) / np.log(q))) + 1 if q > 0 else 1
+        # 1'W^p 1 (정확)
+        v = np.ones(n)
+        tot = [float(v.sum())]
+        for _ in range(n_terms + 1):
+            v = W_ @ v
+            tot.append(float(v.sum()))
+        # tr(W^p): p=0,1,2 정확, p≥3 확률 추정
+        rng = np.random.default_rng(seed)
+        Z = rng.choice([-1.0, 1.0], size=(n, n_trace_draws))
+        Y = Z
+        tr = [float(n), float(W_.diagonal().sum()), float(W_.multiply(W_.T).sum())]
+        for p in range(1, n_terms + 2):
+            Y = W_ @ Y
+            if p >= 3:
+                tr.append(float(np.mean(np.sum(Z * Y, axis=0))))
+        powers = rho ** np.arange(n_terms + 1)
+        totA = float(powers @ np.array(tot[:n_terms + 1])) / n
+        totAW = float(powers @ np.array(tot[1:n_terms + 2])) / n
+        trA = float(powers @ np.array(tr[:n_terms + 1])) / n
+        trAW = float(powers @ np.array(tr[1:n_terms + 2])) / n
 
     rows = []
     for v in variables:

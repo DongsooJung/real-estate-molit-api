@@ -199,7 +199,8 @@ class TestPreprocessing:
         assert np.isnan(out.loc[1, "price_per_sqm"])              # 면적 0
         assert out.loc[0, "building_age"] == 20
         assert np.isnan(out.loc[1, "building_age"])               # 미래 준공
-        assert list(out["floor_category"].astype(str)) == ["low", "mid", "nan"]
+        cat = out["floor_category"]
+        assert list(cat.iloc[:2]) == ["low", "mid"] and pd.isna(cat.iloc[2])
         assert out.loc[0, "log_price"] == pytest.approx(np.log(100_000))
         assert np.isnan(out.loc[2, "log_price"])
         assert "log_price_per_sqm" in out

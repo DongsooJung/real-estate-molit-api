@@ -10,7 +10,9 @@ valuable.
 git clone https://github.com/DongsooJung/real-estate-molit-api.git
 cd real-estate-molit-api
 python -m venv .venv && . .venv/bin/activate   # Windows: .venv\Scripts\activate
-pip install -r requirements.txt
+pip install -e ".[dev]"
+ruff check src tests
+pytest --cov --cov-fail-under=90
 ```
 
 ## Contribution flow

@@ -9,19 +9,20 @@ Endpoint: getRTMSDataSvcAptTrade
 """
 from __future__ import annotations
 
-import os
-import math
-import logging
 import itertools
+import logging
+import math
+import os
 import xml.etree.ElementTree as ET
-from pathlib import Path
-from typing import Iterable, Optional, Union
+from collections.abc import Iterable
 from dataclasses import dataclass
+from pathlib import Path
+from typing import Optional, Union
 
 import pandas as pd
 import requests
-from tqdm import tqdm
 from dotenv import load_dotenv
+from tqdm import tqdm
 
 logger = logging.getLogger(__name__)
 load_dotenv()
